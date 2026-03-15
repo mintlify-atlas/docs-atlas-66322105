@@ -1,0 +1,74 @@
+{
+  "projectType": "saas",
+  "projectName": "Energy Contracts Dashboard",
+  "projectDescription": "A full-stack energy trading platform built with React, Vite, FastAPI, and Supabase that lets users browse an energy contract marketplace, manage their portfolio, and analyze price trends.",
+  "theme": "linden",
+  "primaryColor": "#16a34a",
+  "lightColor": "#dcfce7",
+  "darkColor": "#14532d",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Setup",
+            "pages": ["setup/prerequisites", "setup/server", "setup/client", "setup/database"]
+          },
+          {
+            "group": "Core Features",
+            "pages": ["features/marketplace", "features/portfolio", "features/price-trends", "features/contract-comparison"]
+          },
+          {
+            "group": "Architecture",
+            "pages": ["architecture/overview", "architecture/frontend", "architecture/backend", "architecture/database"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": ["api/authentication"]
+          },
+          {
+            "group": "Contracts",
+            "pages": ["api/contracts/list", "api/contracts/get", "api/contracts/create", "api/contracts/update", "api/contracts/delete", "api/contracts/sell", "api/contracts/trends"]
+          },
+          {
+            "group": "Portfolio",
+            "pages": ["api/portfolio/get", "api/portfolio/add", "api/portfolio/remove"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Energy contract marketplace with multi-parameter filtering (energy type, price range, quantity, location, delivery dates)",
+    "Personal portfolio management with add/remove and mark-as-sold functionality",
+    "Price trend analytics with interactive Recharts visualizations by energy type over time",
+    "Side-by-side contract comparison tool (up to 3 contracts)",
+    "Supabase-powered authentication with JWT bearer token enforcement on all API routes",
+    "Dark/light theme toggle with persisted state via Zustand",
+    "FastAPI backend with automatic OpenAPI/Swagger documentation at /docs",
+    "Seed script for populating initial contract data"
+  ],
+  "publicApiSurface": [
+    "POST /api/login",
+    "GET /api/contracts",
+    "GET /api/contracts/{contract_id}",
+    "POST /api/contracts",
+    "PUT /api/contracts/{contract_id}",
+    "DELETE /api/contracts/{contract_id}",
+    "POST /api/contracts/{contract_id}/sell",
+    "GET /api/contracts/trends",
+    "GET /api/portfolio",
+    "POST /api/portfolio/{contract_id}",
+    "DELETE /api/portfolio/{contract_id}"
+  ]
+}
