@@ -1,0 +1,57 @@
+---
+title: Portfolio
+description: Manage your reserved energy contracts, view portfolio metrics, and mark contracts as sold.
+---
+
+The **Portfolio** view shows every energy contract you have added from the **Marketplace**. It gives you a real-time summary of your energy position and tools to manage individual contracts.
+
+## Portfolio metrics
+
+The metrics row at the top of the portfolio displays a live summary calculated from your contracts by `GET /api/portfolio`.
+
+- **`total_contracts`** — the number of contracts currently in your portfolio.
+- **`total_capacity_mwh`** — the sum of `quantity_mwh` across all contracts.
+- **`total_cost`** — the total cost in USD, calculated as the sum of `quantity_mwh × price_per_mwh` for each contract.
+- **`average_price_per_mwh`** — the weighted average price per MWh across all contracts (`total_cost / total_capacity_mwh`).
+- **`breakdown_by_type`** — total MWh grouped by `energy_type`, visualized as a donut chart under **Energy Breakdown**.
+
+## Removing a contract
+
+<Steps>
+  <Step title="Locate the contract">
+    Find the contract you want to remove in the **Selected Contracts** list.
+  </Step>
+  <Step title="Click the remove button">
+    Click the trash icon on the right side of the contract row. This calls `DELETE /api/portfolio/{contract_id}` and removes the entry from your portfolio. The contract returns to `Available` status in the marketplace.
+  </Step>
+</Steps>
+
+## Marking a contract as sold
+
+<Steps>
+  <Step title="Locate the contract">
+    Find an active contract in your portfolio that you want to mark as sold.
+  </Step>
+  <Step title="Click the sold button">
+    Click the checkmark circle icon to the left of the trash icon. This calls `POST /api/contracts/{contract_id}/sell`, which sets the contract's `status` to `"Sold"`.
+  </Step>
+  <Step title="Confirm the status change">
+    The sold button disappears from the contract row once the status is `Sold`, indicating the action completed successfully.
+  </Step>
+</Steps>
+
+<Note>
+  Marking a contract as **Sold** is permanent. The `status` field is set to `"Sold"` on the server and cannot be reversed through the UI. The contract remains visible in your portfolio for record-keeping but can no longer be reserved by other users.
+</Note>
+
+## Exporting your portfolio
+
+If your portfolio contains at least one contract, an **Export CSV** button appears in the portfolio header. Clicking it downloads a CSV file named `portfolio-contract-MM-DD-YYYY.csv` with the following columns:
+
+```
+ID, Energy Type, Location, Quantity (MWh), Price per MWh, Total Cost, Status
+```
+
+## Navigating back to the marketplace
+
+If your portfolio is empty, a **View Marketplace** button is displayed in the centre of the page. You can also click **Marketplace** in the sidebar at any time to return to the contract listing.

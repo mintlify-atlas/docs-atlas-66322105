@@ -1,0 +1,30 @@
+---
+title: Price trends
+description: View historical average energy contract prices by type over time using the price trends chart.
+---
+
+The **Price Trends** view shows how average contract prices have evolved over time, broken down by energy type. It helps you identify seasonal patterns and optimal windows for reserving contracts.
+
+## Accessing price trends
+
+Click **Price Trends** in the sidebar to navigate to this view. It is available to all authenticated users.
+
+## How the chart works
+
+The chart is a Recharts line chart titled **Market Price History ($/MWh)**. It renders one line per energy type and updates whenever new contract data is available.
+
+- **X axis** — calendar month in `YYYY-MM` format, ordered chronologically.
+- **Y axis** — average contract price in $/MWh for that month.
+- **Lines** — each energy type (Solar, Wind, Nuclear, Hydro, Geothermal, Natural Gas, Coal, Oil) is rendered as a separate coloured line with data points. Lines connect across months where data exists (`connectNulls` is enabled, so gaps in data do not break the line).
+- **Tooltip** — hover over any data point to see the exact average price for each energy type in that month.
+- **Legend** — a colour-coded legend below the chart identifies each energy type.
+
+<Info>
+  Trend data is calculated server-side by `GET /api/contracts/trends`. The endpoint reads all contracts from the database, groups them by the month of their `delivery_start` date and by `energy_type`, then computes the arithmetic mean of `price_per_mwh` within each group. The result is a chronologically sorted list of monthly entries, each containing the average price for every energy type that had contracts that month.
+</Info>
+
+## Reading the chart
+
+Each point on a line represents the average `price_per_mwh` for all contracts of that energy type whose `delivery_start` falls within that calendar month. A steeper slope between two months indicates a larger price change for that energy type over that period.
+
+The **Market Insight** callout below the chart notes that renewable sources like Solar and Wind tend to show more price volatility than baseload sources such as Nuclear or Geothermal. The **Trading Tip** callout suggests monitoring dips to lock in long-term contracts at lower weighted average costs.

@@ -1,0 +1,41 @@
+---
+title: Delete a contract
+description: Permanently deletes an energy contract by its ID.
+---
+
+## DELETE /api/contracts/{contract_id}
+
+Permanently deletes a contract from the database.
+
+**Authentication required.** Include your JWT as `Authorization: Bearer <token>`.
+
+<Warning>
+  Deleting a contract cascades to any portfolio items that reference it. Users who have added the contract to their portfolio will lose it immediately.
+</Warning>
+
+### Path parameters
+
+<ParamField path="contract_id" type="string" required>
+  The UUID of the contract to delete.
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation string. Value: `"Contract deleted"`.
+</ResponseField>
+
+### Example
+
+```bash curl
+curl -X DELETE http://localhost:8000/api/contracts/e7f8a9b0-2222-4cde-af01-333344445555 \
+  -H "Authorization: Bearer <token>"
+```
+
+#### Sample response
+
+```json
+{
+  "message": "Contract deleted"
+}
+```

@@ -1,0 +1,117 @@
+---
+title: List contracts
+description: Returns a filtered, sorted list of energy contracts.
+---
+
+## GET /api/contracts
+
+Returns a list of energy contracts. All query parameters are optional — omitting them returns all contracts sorted by `delivery_start` ascending.
+
+**Authentication required.** Include your JWT as `Authorization: Bearer <token>`.
+
+### Query parameters
+
+<ParamField query="energy_types" type="string[]">
+  Filter by one or more energy types (e.g. `Solar`, `Wind`, `Nuclear`). Repeat the parameter to include multiple types: `?energy_types=Solar&energy_types=Wind`.
+</ParamField>
+
+<ParamField query="min_price" type="float">
+  Return only contracts with `price_per_mwh` greater than or equal to this value.
+</ParamField>
+
+<ParamField query="max_price" type="float">
+  Return only contracts with `price_per_mwh` less than or equal to this value.
+</ParamField>
+
+<ParamField query="min_quantity" type="float">
+  Return only contracts with `quantity_mwh` greater than or equal to this value.
+</ParamField>
+
+<ParamField query="max_quantity" type="float">
+  Return only contracts with `quantity_mwh` less than or equal to this value.
+</ParamField>
+
+<ParamField query="location" type="string">
+  Case-insensitive substring search on the `location` field (ILIKE `%value%`).
+</ParamField>
+
+<ParamField query="start_date" type="string">
+  Return only contracts whose `delivery_start` is on or after this date. Format: `YYYY-MM-DD`.
+</ParamField>
+
+<ParamField query="end_date" type="string">
+  Return only contracts whose `delivery_end` is on or before this date. Format: `YYYY-MM-DD`.
+</ParamField>
+
+<ParamField query="sort_by" type="string" default="delivery_start">
+  The field to sort results by. Accepts any valid contract field name.
+</ParamField>
+
+<ParamField query="sort_order" type="string" default="asc">
+  Sort direction. Accepts `asc` or `desc`.
+</ParamField>
+
+### Response
+
+Returns an array of EnergyContract objects.
+
+<ResponseField name="[]" type="EnergyContract[]">
+  <Expandable title="EnergyContract fields">
+    <ResponseField name="id" type="string">Unique contract ID (UUID).</ResponseField>
+    <ResponseField name="energy_type" type="string">Type of energy (e.g. `Solar`, `Wind`).</ResponseField>
+    <ResponseField name="quantity_mwh" type="float">Contract quantity in megawatt-hours.</ResponseField>
+    <ResponseField name="price_per_mwh" type="float">Price per megawatt-hour.</ResponseField>
+    <ResponseField name="delivery_start" type="string">Delivery start date (YYYY-MM-DD).</ResponseField>
+    <ResponseField name="delivery_end" type="string">Delivery end date (YYYY-MM-DD).</ResponseField>
+    <ResponseField name="location" type="string">Delivery location.</ResponseField>
+    <ResponseField name="status" type="string">Contract status (e.g. `Available`, `Sold`).</ResponseField>
+    <ResponseField name="provider" type="string">Energy provider name (optional).</ResponseField>
+    <ResponseField name="description" type="string">Additional description (optional).</ResponseField>
+    <ResponseField name="carbon_intensity" type="float">Carbon intensity in gCO₂/kWh (optional).</ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+```bash curl
+curl -G http://localhost:8000/api/contracts \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "energy_types=Solar" \
+  --data-urlencode "energy_types=Wind" \
+  --data-urlencode "min_price=40" \
+  --data-urlencode "max_price=90" \
+  --data-urlencode "sort_order=desc"
+```
+
+#### Sample response
+
+```json
+[
+  {
+    "id": "c1d2e3f4-0000-4abc-8def-111122223333",
+    "energy_type": "Solar",
+    "quantity_mwh": 500.0,
+    "price_per_mwh": 72.5,
+    "delivery_start": "2026-06-01",
+    "delivery_end": "2026-08-31",
+    "location": "California, US",
+    "status": "Available",
+    "provider": "SunPower Corp",
+    "description": null,
+    "carbon_intensity": 22.0
+  },
+  {
+    "id": "d4e5f6a7-1111-4bcd-9ef0-222233334444",
+    "energy_type": "Wind",
+    "quantity_mwh": 1200.0,
+    "price_per_mwh": 55.0,
+    "delivery_start": "2026-07-01",
+    "delivery_end": "2026-09-30",
+    "location": "Texas, US",
+    "status": "Available",
+    "provider": "TexWind LLC",
+    "description": "Offshore turbine capacity",
+    "carbon_intensity": 11.5
+  }
+]
+```

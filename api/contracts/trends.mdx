@@ -1,0 +1,73 @@
+---
+title: Price trends
+description: Returns average price per MWh by energy type grouped by delivery month.
+---
+
+## GET /api/contracts/trends
+
+Aggregates all contracts in the database and returns the average `price_per_mwh` per energy type for each calendar month, ordered chronologically.
+
+**Authentication required.** Include your JWT as `Authorization: Bearer <token>`.
+
+### How the calculation works
+
+For every contract, the endpoint extracts the year-month from `delivery_start` (e.g. `2026-06`). It then groups contracts by `(month, energy_type)` and computes the arithmetic mean of `price_per_mwh` within each group. The result is a time-ordered array where each entry represents one month and carries a key for every energy type that has at least one contract in that month.
+
+<Tip>
+  Use this endpoint to power price charts. Energy types with no contracts in a given month will simply be absent from that month's entry rather than appearing as `null` or `0`.
+</Tip>
+
+### Parameters
+
+This endpoint takes no query parameters.
+
+### Response
+
+Returns an array of monthly trend objects sorted by month ascending.
+
+<ResponseField name="[]" type="object[]">
+  <Expandable title="Trend entry fields">
+    <ResponseField name="month" type="string">
+      The calendar month in `YYYY-MM` format (derived from `delivery_start`).
+    </ResponseField>
+    <ResponseField name="[energy_type]" type="float">
+      The average `price_per_mwh` for each energy type present in that month. The key is the energy type string (e.g. `Solar`, `Wind`, `Nuclear`). Only energy types with contracts that month appear as keys.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+```bash curl
+curl http://localhost:8000/api/contracts/trends \
+  -H "Authorization: Bearer <token>"
+```
+
+#### Sample response
+
+```json
+[
+  {
+    "month": "2026-04",
+    "Solar": 71.25,
+    "Wind": 52.0
+  },
+  {
+    "month": "2026-05",
+    "Solar": 68.5,
+    "Wind": 55.75,
+    "Nuclear": 40.0
+  },
+  {
+    "month": "2026-06",
+    "Solar": 74.0,
+    "Hydro": 38.5
+  },
+  {
+    "month": "2026-07",
+    "Wind": 53.0,
+    "Nuclear": 41.5,
+    "Gas": 88.0
+  }
+]
+```

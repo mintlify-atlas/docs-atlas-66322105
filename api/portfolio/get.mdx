@@ -1,0 +1,118 @@
+---
+title: Get portfolio
+description: Returns the authenticated user's portfolio with contracts and aggregate metrics.
+---
+
+## GET /api/portfolio
+
+Returns all contracts in the authenticated user's portfolio along with computed aggregate metrics.
+
+**Authentication required.** Include your JWT as `Authorization: Bearer <token>`.
+
+### Parameters
+
+This endpoint takes no parameters. The portfolio is scoped to the authenticated user automatically.
+
+### Response
+
+<ResponseField name="contracts" type="EnergyContract[]">
+  Array of EnergyContract objects currently in the user's portfolio.
+  <Expandable title="EnergyContract fields">
+    <ResponseField name="id" type="string">Contract UUID.</ResponseField>
+    <ResponseField name="energy_type" type="string">Type of energy.</ResponseField>
+    <ResponseField name="quantity_mwh" type="float">Quantity in MWh.</ResponseField>
+    <ResponseField name="price_per_mwh" type="float">Price per MWh.</ResponseField>
+    <ResponseField name="delivery_start" type="string">Delivery start date (YYYY-MM-DD).</ResponseField>
+    <ResponseField name="delivery_end" type="string">Delivery end date (YYYY-MM-DD).</ResponseField>
+    <ResponseField name="location" type="string">Delivery location.</ResponseField>
+    <ResponseField name="status" type="string">Contract status.</ResponseField>
+    <ResponseField name="provider" type="string">Energy provider (optional).</ResponseField>
+    <ResponseField name="description" type="string">Description (optional).</ResponseField>
+    <ResponseField name="carbon_intensity" type="float">Carbon intensity (optional).</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="metrics" type="object">
+  Aggregate metrics computed from the portfolio contracts.
+  <Expandable title="metrics fields">
+    <ResponseField name="metrics.total_contracts" type="integer">
+      Number of contracts in the portfolio.
+    </ResponseField>
+    <ResponseField name="metrics.total_capacity_mwh" type="float">
+      Sum of `quantity_mwh` across all portfolio contracts.
+    </ResponseField>
+    <ResponseField name="metrics.total_cost" type="float">
+      Sum of `quantity_mwh * price_per_mwh` across all portfolio contracts.
+    </ResponseField>
+    <ResponseField name="metrics.average_price_per_mwh" type="float">
+      Weighted average price per MWh: `total_cost / total_capacity_mwh`. Returns `0` if the portfolio is empty.
+    </ResponseField>
+    <ResponseField name="metrics.breakdown_by_type" type="object">
+      Maps each `energy_type` present in the portfolio to the total `quantity_mwh` for that type.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Examples
+
+<CodeGroup>
+
+```bash curl
+curl http://localhost:8000/api/portfolio \
+  -H "Authorization: Bearer <token>"
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:8000/api/portfolio', {
+  headers: { 'Authorization': `Bearer ${accessToken}` },
+});
+const portfolio = await response.json();
+console.log(portfolio.metrics.total_contracts);
+```
+
+</CodeGroup>
+
+#### Sample response
+
+```json
+{
+  "contracts": [
+    {
+      "id": "c1d2e3f4-0000-4abc-8def-111122223333",
+      "energy_type": "Solar",
+      "quantity_mwh": 500.0,
+      "price_per_mwh": 72.5,
+      "delivery_start": "2026-06-01",
+      "delivery_end": "2026-08-31",
+      "location": "California, US",
+      "status": "Available",
+      "provider": "SunPower Corp",
+      "description": null,
+      "carbon_intensity": 22.0
+    },
+    {
+      "id": "d4e5f6a7-1111-4bcd-9ef0-222233334444",
+      "energy_type": "Wind",
+      "quantity_mwh": 1200.0,
+      "price_per_mwh": 55.0,
+      "delivery_start": "2026-07-01",
+      "delivery_end": "2026-09-30",
+      "location": "Texas, US",
+      "status": "Available",
+      "provider": "TexWind LLC",
+      "description": "Offshore turbine capacity",
+      "carbon_intensity": 11.5
+    }
+  ],
+  "metrics": {
+    "total_contracts": 2,
+    "total_capacity_mwh": 1700.0,
+    "total_cost": 102250.0,
+    "average_price_per_mwh": 60.15,
+    "breakdown_by_type": {
+      "Solar": 500.0,
+      "Wind": 1200.0
+    }
+  }
+}
+```

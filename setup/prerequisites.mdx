@@ -1,0 +1,57 @@
+---
+title: Prerequisites
+description: Everything you need to install before setting up the Energy Contracts Dashboard.
+---
+
+Before you begin, make sure you have the following tools installed and accounts created. The dashboard uses a React + Vite frontend and a FastAPI + Supabase backend, so you'll need both Node.js and Python runtimes.
+
+<CardGroup cols={2}>
+  <Card title="Node.js v18+" icon="node-js" href="https://nodejs.org/en/download">
+    Required to run the React/Vite client and install npm packages.
+  </Card>
+  <Card title="Python v3.11+" icon="python" href="https://www.python.org/downloads/">
+    Required to run the FastAPI server and the database seed script.
+  </Card>
+  <Card title="Supabase account" icon="database" href="https://supabase.com/dashboard/sign-up">
+    Provides the PostgreSQL database and email/password authentication. The free tier is sufficient.
+  </Card>
+  <Card title="Git" icon="git-alt" href="https://git-scm.com/downloads">
+    Required to clone the repository.
+  </Card>
+</CardGroup>
+
+## Node.js v18+
+
+The client is built with React 19 and Vite 7. Node.js v18 or higher is required to install dependencies and run the dev server. Download the LTS release from [nodejs.org](https://nodejs.org/en/download).
+
+Verify your version after installing:
+
+```bash
+node --version
+```
+
+## Python v3.11+
+
+The FastAPI server and seed script require Python 3.11 or higher. Download the latest release from [python.org](https://www.python.org/downloads/).
+
+Verify your version after installing:
+
+```bash
+python3 --version
+```
+
+## Supabase account
+
+Supabase hosts the PostgreSQL database and handles user authentication. Create a free account at [supabase.com](https://supabase.com/dashboard/sign-up). You only need one project — the free tier includes everything the dashboard requires.
+
+You'll retrieve your project URL and anon key during the [database setup](/setup/database) step.
+
+## Git
+
+Git is required to clone the repository. Download it from [git-scm.com](https://git-scm.com/downloads) or install it through your system's package manager.
+
+Verify your version after installing:
+
+```bash
+git --version
+```

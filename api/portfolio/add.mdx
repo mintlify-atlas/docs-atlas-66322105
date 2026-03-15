@@ -1,0 +1,43 @@
+---
+title: Add to portfolio
+description: Adds an energy contract to the authenticated user's portfolio.
+---
+
+## POST /api/portfolio/{contract_id}
+
+Adds the specified contract to the authenticated user's portfolio.
+
+**Authentication required.** Include your JWT as `Authorization: Bearer <token>`.
+
+<Note>
+  Each user–contract pair is unique, enforced by a `UNIQUE` constraint in the database. If you call this endpoint with a contract that is already in your portfolio, it returns a `200` response with `"Already in portfolio"` rather than an error.
+</Note>
+
+### Path parameters
+
+<ParamField path="contract_id" type="string" required>
+  The UUID of the contract to add.
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  `"Added to portfolio"` if the contract was successfully added, or `"Already in portfolio"` if it was already present.
+</ResponseField>
+
+### Example
+
+```bash curl
+curl -X POST http://localhost:8000/api/portfolio/c1d2e3f4-0000-4abc-8def-111122223333 \
+  -H "Authorization: Bearer <token>"
+```
+
+#### Sample responses
+
+```json
+{ "message": "Added to portfolio" }
+```
+
+```json
+{ "message": "Already in portfolio" }
+```

@@ -1,0 +1,97 @@
+---
+title: Authentication
+description: Authenticate with email and password to receive a JWT access token for all API requests.
+---
+
+The Energy Contracts Dashboard API uses JWT-based authentication backed by Supabase. You must obtain an access token by calling `POST /api/login` before you can access any other endpoint.
+
+## POST /api/login
+
+Authenticates a user with Supabase email/password credentials and returns a JWT access token.
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The user's email address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The user's password.
+</ParamField>
+
+### Response
+
+<ResponseField name="access_token" type="string">
+  The JWT access token. Include this in the `Authorization` header of all subsequent requests as `Bearer <token>`.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  <Expandable title="user fields">
+    <ResponseField name="user.id" type="string">
+      The authenticated user's unique ID (UUID).
+    </ResponseField>
+    <ResponseField name="user.email" type="string">
+      The authenticated user's email address.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Using the token
+
+After a successful login, include the `access_token` in the `Authorization` header of every subsequent request:
+
+```
+Authorization: Bearer <access_token>
+```
+
+<Warning>
+  All endpoints other than `POST /api/login` return `401 Unauthorized` if the `Authorization` header is missing, malformed, or contains an invalid or expired token.
+</Warning>
+
+### Errors
+
+| Status | Description |
+|--------|-------------|
+| `400`  | Invalid credentials or authentication failure. |
+
+### Examples
+
+<CodeGroup>
+
+```bash curl
+curl -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "supersecret"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:8000/api/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    email: 'user@example.com',
+    password: 'supersecret',
+  }),
+});
+
+const { access_token, user } = await response.json();
+// Store access_token and use it in subsequent requests:
+// Authorization: Bearer <access_token>
+```
+
+</CodeGroup>
+
+#### Sample response
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "email": "user@example.com"
+  }
+}
+```

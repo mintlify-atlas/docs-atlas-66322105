@@ -1,0 +1,67 @@
+---
+title: Sell a contract
+description: Marks a contract's status as Sold.
+---
+
+## POST /api/contracts/{contract_id}/sell
+
+Sets the `status` field of the specified contract to `"Sold"`.
+
+**Authentication required.** Include your JWT as `Authorization: Bearer <token>`.
+
+<Note>
+  This is a one-way status change. There is no "unsell" endpoint — once a contract is marked as `Sold`, you must use `PUT /api/contracts/{contract_id}` to manually revert the status if needed.
+</Note>
+
+### Path parameters
+
+<ParamField path="contract_id" type="string" required>
+  The UUID of the contract to mark as sold.
+</ParamField>
+
+### Response
+
+Returns the updated EnergyContract object with `status` set to `"Sold"`.
+
+<ResponseField name="id" type="string">Contract UUID.</ResponseField>
+<ResponseField name="energy_type" type="string">Type of energy.</ResponseField>
+<ResponseField name="quantity_mwh" type="float">Contract quantity in MWh.</ResponseField>
+<ResponseField name="price_per_mwh" type="float">Price per MWh.</ResponseField>
+<ResponseField name="delivery_start" type="string">Delivery start date.</ResponseField>
+<ResponseField name="delivery_end" type="string">Delivery end date.</ResponseField>
+<ResponseField name="location" type="string">Delivery location.</ResponseField>
+<ResponseField name="status" type="string">Always `"Sold"` after a successful call.</ResponseField>
+<ResponseField name="provider" type="string">Energy provider (optional).</ResponseField>
+<ResponseField name="description" type="string">Description (optional).</ResponseField>
+<ResponseField name="carbon_intensity" type="float">Carbon intensity (optional).</ResponseField>
+
+### Errors
+
+| Status | Description |
+|--------|-------------|
+| `404`  | No contract with the given ID exists. |
+
+### Example
+
+```bash curl
+curl -X POST http://localhost:8000/api/contracts/e7f8a9b0-2222-4cde-af01-333344445555/sell \
+  -H "Authorization: Bearer <token>"
+```
+
+#### Sample response
+
+```json
+{
+  "id": "e7f8a9b0-2222-4cde-af01-333344445555",
+  "energy_type": "Solar",
+  "quantity_mwh": 750.0,
+  "price_per_mwh": 68.0,
+  "delivery_start": "2026-05-01",
+  "delivery_end": "2026-07-31",
+  "location": "Arizona, US",
+  "status": "Sold",
+  "provider": "Desert Sun Energy",
+  "description": "Utility-scale PV generation from Sonoran Desert array",
+  "carbon_intensity": 18.5
+}
+```

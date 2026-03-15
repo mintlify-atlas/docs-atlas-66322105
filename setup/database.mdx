@@ -1,0 +1,80 @@
+---
+title: Database setup
+description: Create the Supabase project, run the schema migrations, and seed the database with sample data.
+---
+
+The Energy Contracts Dashboard uses Supabase for both the PostgreSQL database and user authentication. Follow these steps to create the required tables and populate them with sample data.
+
+<Steps>
+  <Step title="Create a Supabase project">
+    Log in to [supabase.com](https://supabase.com) and create a new project. Choose any region and set a secure database password. Wait for the project to finish provisioning before continuing.
+  </Step>
+
+  <Step title="Open the SQL Editor">
+    In your Supabase project dashboard, click **SQL Editor** in the left sidebar.
+  </Step>
+
+  <Step title="Create the contracts table">
+    Paste and run the following SQL to create the `contracts` table:
+
+    ```sql
+    -- Create Contracts Table
+    CREATE TABLE IF NOT EXISTS contracts (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        energy_type TEXT NOT NULL,
+        quantity_mwh NUMERIC NOT NULL,
+        price_per_mwh NUMERIC NOT NULL,
+        delivery_start DATE NOT NULL,
+        delivery_end DATE NOT NULL,
+        location TEXT NOT NULL,
+        status TEXT DEFAULT 'Available',
+        provider TEXT,
+        description TEXT,
+        carbon_intensity NUMERIC,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    ```
+  </Step>
+
+  <Step title="Create the portfolio table">
+    Paste and run the following SQL to create the `portfolio` table:
+
+    ```sql
+    -- Create Portfolio Table
+    CREATE TABLE IF NOT EXISTS portfolio (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL,
+        contract_id UUID NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(user_id, contract_id)
+    );
+    ```
+  </Step>
+
+  <Step title="Copy your project credentials to .env">
+    In your Supabase project dashboard, go to **Project Settings** → **API**. Copy the **Project URL** and the **anon public** key.
+
+    Open `server/.env` and set the values:
+
+    ```env
+    SUPABASE_URL=https://your-project-id.supabase.co
+    SUPABASE_KEY=your-anon-key-here
+    ```
+
+    <Warning>
+      Never commit your `server/.env` file to version control. The anon key grants public access to your Supabase project within the limits of your Row Level Security policies. Keep it out of public repositories.
+    </Warning>
+  </Step>
+
+  <Step title="Run the seed script">
+    From the repository root, run the seed script to populate the `contracts` table with sample energy contract data:
+
+    ```bash
+    cd server && python seed.py
+    ```
+
+    <Tip>
+      The seed script inserts a realistic set of sample contracts so you can explore the marketplace and portfolio views immediately after setup, without having to create data manually.
+    </Tip>
+  </Step>
+</Steps>

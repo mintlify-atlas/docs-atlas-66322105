@@ -1,0 +1,127 @@
+---
+title: Frontend architecture
+description: How the React 19 + Vite 7 client is structured, how state is managed with Zustand, and how the view system and filter pipeline work.
+---
+
+The frontend is a single-page application built with **React 19** and bundled by **Vite 7**. It has no client-side router — navigation between views is handled with a single `useState` call in `App.jsx`.
+
+## Tech stack
+
+| Concern | Library | Version |
+|---|---|---|
+| UI framework | React | 19.2 |
+| Build tool | Vite | 7.3 |
+| Styling | Tailwind CSS (via `@tailwindcss/vite` plugin) | 4.2 |
+| State management | Zustand | 5.0 |
+| Charts | recharts | 3.8 |
+| Icons | lucide-react | 0.577 |
+
+## Component tree
+
+```
+App
+├── Login                   (shown when user is null)
+└── (authenticated layout)
+    ├── Sidebar             (navigation, theme toggle, logout)
+    ├── main
+    │   ├── Marketplace     (view = "marketplace")
+    │   ├── Portfolio       (view = "portfolio")
+    │   └── PriceTrends     (view = "trends")
+    ├── ContractModal       (detail overlay, always mounted)
+    └── ComparisonModal     (side-by-side comparison, always mounted)
+```
+
+`App` is the single source of truth for server data (`contracts`, `portfolio`, `trends`). It passes data and callbacks down as props — there is no context or additional store slice for server state.
+
+## View switching
+
+The active view is stored in a local state variable inside `App`:
+
+```jsx
+const [view, setView] = useState("marketplace");
+```
+
+`setView` is passed to `Sidebar`, which calls it when the user clicks a navigation item. The `main` block renders one of three components based on the current value:
+
+| `view` value | Component rendered |
+|---|---|
+| `"marketplace"` | `<Marketplace />` |
+| `"portfolio"` | `<Portfolio />` |
+| `"trends"` | `<PriceTrends />` |
+
+## State management
+
+Global state lives in a single Zustand store defined in `store.js`. The store uses the `persist` middleware to write to `localStorage` under the key `"energy-storage"`, so the session and filter preferences survive a page reload.
+
+### State shape
+
+```js
+{
+  // Filter options
+  energyOptions:       string[],   // all available energy types
+  selectedEnergyTypes: string[],   // currently active type filters
+  minPrice:            number,     // default 0
+  maxPrice:            number,     // default 100
+  location:            string,     // substring match
+  sortBy:              string,     // default "delivery_start"
+  sortOrder:           string,     // "asc" | "desc"
+
+  // Comparison
+  comparisonList:      Contract[], // max 3 contracts
+
+  // UI
+  theme:               string,     // "light" | "dark"
+
+  // Auth
+  user:                object | null,
+  token:               string | null,
+}
+```
+
+### Key actions
+
+| Action | Behaviour |
+|---|---|
+| `toggleEnergyType(type)` | Adds or removes a type from `selectedEnergyTypes`. |
+| `toggleComparison(contract)` | Adds or removes a contract from `comparisonList`. Silently ignores additions when the list already has 3 items. |
+| `toggleTheme()` | Switches between `"light"` and `"dark"`. Applies or removes the `dark` class on `document.documentElement`. |
+| `resetFilters()` | Restores all filter fields to their defaults. Does not clear `user` or `token`. |
+| `logout()` | Sets both `user` and `token` to `null`, which immediately renders the `<Login>` screen. |
+
+## Filter and query parameter pipeline
+
+When any filter value in the Zustand store changes, the `useEffect` in `App.jsx` that watches those values re-runs `fetchContracts`. The function builds a `URLSearchParams` object from the current store state and the local `filters` state (quantity range and date range), then appends it to the `/api/contracts` request:
+
+```js
+const params = new URLSearchParams();
+selectedEnergyTypes.forEach((type) => params.append("energy_types", type));
+if (minPrice)      params.append("min_price",    minPrice);
+if (maxPrice)      params.append("max_price",    maxPrice);
+if (location)      params.append("location",     location);
+if (sortBy)        params.append("sort_by",      sortBy);
+if (sortOrder)     params.append("sort_order",   sortOrder);
+if (filters.min_quantity) params.append("min_quantity", filters.min_quantity);
+if (filters.max_quantity) params.append("max_quantity", filters.max_quantity);
+if (filters.start_date)   params.append("start_date",   filters.start_date);
+if (filters.end_date)     params.append("end_date",     filters.end_date);
+
+fetch(`/api/contracts?${params.toString()}`, {
+  headers: { Authorization: `Bearer ${token}` },
+});
+```
+
+The Zustand-managed filters (`selectedEnergyTypes`, `minPrice`, `maxPrice`, `location`, `sortBy`, `sortOrder`) are persisted to `localStorage`. The quantity and date range filters are held in local component state and reset when the page reloads.
+
+## Build output
+
+Running `npm run build` in the `client/` directory produces `client/dist/`. FastAPI's catch-all route in `main.py` serves `index.html` from that directory for any path that doesn't match an API route or a real static file.
+
+```bash
+cd client
+npm run build
+# Output: client/dist/index.html + assets/
+```
+
+<Tip>
+  During development, use `npm run dev` to start the Vite dev server on port 5173. Its `/api` proxy (configured in `vite.config.js`) forwards API calls to `http://localhost:8000`, so you do not need to rebuild the client on every change.
+</Tip>

@@ -1,0 +1,66 @@
+---
+title: Architecture overview
+description: A high-level look at how the Energy Contracts Dashboard is structured, how its layers communicate, and how authentication flows from the browser to the database.
+---
+
+The Energy Contracts Dashboard is a two-tier application. A single **FastAPI** process serves both the REST API and the compiled React SPA, while **Supabase** provides PostgreSQL storage and user authentication as a managed service.
+
+<CardGroup cols={2}>
+  <Card title="Frontend" icon="browser">
+    React 19 SPA built with Vite 7. Compiled to `client/dist` and served as static files by FastAPI. All data fetching goes through `/api/*` endpoints on the same origin.
+  </Card>
+  <Card title="Backend" icon="server">
+    FastAPI 0.135 running on uvicorn. Exposes `/api/login`, `/api/contracts`, and `/api/portfolio`. A catch-all route serves `index.html` for every other path.
+  </Card>
+  <Card title="Database" icon="database">
+    PostgreSQL hosted on Supabase. Contains the `contracts` and `portfolio` tables. The FastAPI server connects using the `supabase-py` client with credentials from environment variables.
+  </Card>
+  <Card title="Auth" icon="lock">
+    Supabase built-in auth. Users log in with email and password; Supabase returns a JWT. FastAPI validates that JWT on every protected request by calling `supabase.auth.get_user(token)`.
+  </Card>
+</CardGroup>
+
+## Request flow
+
+Every browser session follows this sequence:
+
+<Steps>
+  <Step title="Browser opens the app">
+    The browser requests `/`. FastAPI's catch-all route returns `client/dist/index.html`. The browser then fetches the bundled JS and CSS assets from the same server.
+  </Step>
+  <Step title="User submits the login form">
+    The React app POSTs `{ email, password }` to `POST /api/login`.
+  </Step>
+  <Step title="FastAPI calls Supabase auth">
+    `main.py` calls `supabase.auth.sign_in_with_password(...)`. On success, Supabase returns a session containing an `access_token` (JWT) and the user object.
+  </Step>
+  <Step title="JWT stored in Zustand">
+    FastAPI returns `{ access_token, user }` to the client. The React app stores both values in the Zustand store, which persists them to `localStorage` under the key `"energy-storage"`.
+  </Step>
+  <Step title="Authenticated API calls">
+    Every subsequent fetch includes the header `Authorization: Bearer <jwt>`. For example, `GET /api/contracts` and `GET /api/portfolio` both carry this header.
+  </Step>
+  <Step title="FastAPI validates the token">
+    The `get_current_user` dependency in `auth.py` extracts the token from the `Authorization` header and calls `supabase.auth.get_user(token)`. If the token is valid, the user object is injected into the route handler. If it is missing or expired, FastAPI returns `401 Unauthorized`.
+  </Step>
+</Steps>
+
+## Deployment model
+
+Because FastAPI serves the SPA, you only need to expose **one port** (default `8000`) to the network. The Vite dev server's `/api` proxy (configured in `vite.config.js`) mirrors this in development so the same relative URLs work in both environments.
+
+```
+Browser
+  │
+  │  HTTP (port 8000)
+  ▼
+FastAPI (uvicorn)
+  ├── /api/login          → Supabase auth
+  ├── /api/contracts      → Supabase PostgreSQL
+  ├── /api/portfolio      → Supabase PostgreSQL
+  └── /{any}             → client/dist/index.html
+```
+
+<Note>
+  In development, run the Vite dev server (`npm run dev`) and the FastAPI server separately. The Vite proxy forwards `/api` requests to `http://localhost:8000`, so you never deal with CORS during local development.
+</Note>

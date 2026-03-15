@@ -1,0 +1,72 @@
+---
+title: "Introduction"
+description: "A full-stack energy trading platform for browsing contracts, managing portfolios, and analyzing price trends."
+---
+
+## What is the Energy Contracts Dashboard?
+
+The Energy Contracts Dashboard is a full-stack web application that brings energy contract trading into a single, unified interface. Built with React, Vite, FastAPI, and Supabase, it gives energy traders and portfolio managers the tools they need to find, evaluate, and manage energy contracts across multiple commodity types.
+
+<CardGroup cols={2}>
+  <Card title="Marketplace" icon="store" href="/features/marketplace">
+    Browse and filter energy contracts by type, price, quantity, location, and delivery dates.
+  </Card>
+  <Card title="Portfolio" icon="briefcase" href="/features/portfolio">
+    Track your acquired contracts, view capacity metrics, and mark contracts as sold.
+  </Card>
+  <Card title="Price Trends" icon="chart-line" href="/features/price-trends">
+    Visualize price movements across energy types over time with interactive charts.
+  </Card>
+  <Card title="Contract Comparison" icon="columns" href="/features/contract-comparison">
+    Compare up to three contracts side-by-side to make informed trading decisions.
+  </Card>
+</CardGroup>
+
+## Technology stack
+
+<CardGroup cols={2}>
+  <Card title="React + Vite" icon="react">
+    Fast frontend development with hot module replacement and optimized production builds.
+  </Card>
+  <Card title="FastAPI" icon="bolt">
+    High-performance Python API with automatic OpenAPI/Swagger documentation.
+  </Card>
+  <Card title="Supabase" icon="database">
+    PostgreSQL database with built-in authentication, row-level security, and real-time capabilities.
+  </Card>
+  <Card title="Tailwind CSS + Zustand" icon="paintbrush">
+    Utility-first styling with lightweight, persistent state management.
+  </Card>
+</CardGroup>
+
+## Supported energy types
+
+The platform supports trading contracts for the following energy sources:
+
+- **Solar** — Photovoltaic and concentrated solar power
+- **Wind** — Onshore and offshore wind generation
+- **Nuclear** — Baseload nuclear power contracts
+- **Hydro** — Hydroelectric generation
+- **Geothermal** — Geothermal energy sources
+- **Natural Gas** — Gas-fired generation contracts
+- **Coal** — Coal-fired generation contracts
+- **Oil** — Oil-based energy contracts
+
+## Key capabilities
+
+- **Multi-parameter filtering** — Filter contracts by energy type, price range ($/MWh), quantity (MWh), location, and delivery window
+- **Portfolio analytics** — Track total contracts, capacity (MWh), total cost, and average price per MWh with energy-type breakdown
+- **JWT authentication** — All API routes secured with Supabase-issued JWT tokens
+- **Dark/light theme** — Persisted theme preference across sessions via Zustand
+- **Interactive Swagger UI** — Explore the full API at `/docs` when running the server
+
+## Getting started
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the application running locally in under 10 minutes.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/authentication">
+    Explore all available API endpoints with parameters and response schemas.
+  </Card>
+</CardGroup>

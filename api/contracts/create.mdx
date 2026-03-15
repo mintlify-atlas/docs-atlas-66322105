@@ -1,0 +1,105 @@
+---
+title: Create a contract
+description: Creates a new energy contract.
+---
+
+## POST /api/contracts
+
+Creates a new energy contract and returns the stored record including its generated `id`.
+
+**Authentication required.** Include your JWT as `Authorization: Bearer <token>`.
+
+### Request body
+
+<ParamField body="energy_type" type="string" required>
+  The type of energy. Common values: `Solar`, `Wind`, `Nuclear`, `Hydro`, `Gas`.
+</ParamField>
+
+<ParamField body="quantity_mwh" type="float" required>
+  The contract quantity in megawatt-hours.
+</ParamField>
+
+<ParamField body="price_per_mwh" type="float" required>
+  The price per megawatt-hour.
+</ParamField>
+
+<ParamField body="delivery_start" type="string" required>
+  The delivery start date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="delivery_end" type="string" required>
+  The delivery end date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="location" type="string" required>
+  The delivery location.
+</ParamField>
+
+<ParamField body="status" type="string" default="Available">
+  The initial contract status. Defaults to `Available` if omitted.
+</ParamField>
+
+<ParamField body="provider" type="string">
+  The energy provider's name (optional).
+</ParamField>
+
+<ParamField body="description" type="string">
+  A free-text description of the contract (optional).
+</ParamField>
+
+<ParamField body="carbon_intensity" type="float">
+  Carbon intensity in gCO₂/kWh (optional).
+</ParamField>
+
+### Response
+
+Returns the newly created EnergyContract object, including the server-generated `id`.
+
+<ResponseField name="id" type="string">The generated UUID for the new contract.</ResponseField>
+<ResponseField name="energy_type" type="string">Type of energy.</ResponseField>
+<ResponseField name="quantity_mwh" type="float">Contract quantity in MWh.</ResponseField>
+<ResponseField name="price_per_mwh" type="float">Price per MWh.</ResponseField>
+<ResponseField name="delivery_start" type="string">Delivery start date.</ResponseField>
+<ResponseField name="delivery_end" type="string">Delivery end date.</ResponseField>
+<ResponseField name="location" type="string">Delivery location.</ResponseField>
+<ResponseField name="status" type="string">Contract status.</ResponseField>
+<ResponseField name="provider" type="string">Energy provider (optional).</ResponseField>
+<ResponseField name="description" type="string">Description (optional).</ResponseField>
+<ResponseField name="carbon_intensity" type="float">Carbon intensity (optional).</ResponseField>
+
+### Example
+
+```bash curl
+curl -X POST http://localhost:8000/api/contracts \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "energy_type": "Solar",
+    "quantity_mwh": 750.0,
+    "price_per_mwh": 68.0,
+    "delivery_start": "2026-05-01",
+    "delivery_end": "2026-07-31",
+    "location": "Arizona, US",
+    "provider": "Desert Sun Energy",
+    "description": "Utility-scale PV generation from Sonoran Desert array",
+    "carbon_intensity": 18.5
+  }'
+```
+
+#### Sample response
+
+```json
+{
+  "id": "e7f8a9b0-2222-4cde-af01-333344445555",
+  "energy_type": "Solar",
+  "quantity_mwh": 750.0,
+  "price_per_mwh": 68.0,
+  "delivery_start": "2026-05-01",
+  "delivery_end": "2026-07-31",
+  "location": "Arizona, US",
+  "status": "Available",
+  "provider": "Desert Sun Energy",
+  "description": "Utility-scale PV generation from Sonoran Desert array",
+  "carbon_intensity": 18.5
+}
+```

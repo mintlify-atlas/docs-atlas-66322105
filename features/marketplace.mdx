@@ -1,0 +1,122 @@
+---
+title: Marketplace
+description: Browse, filter, and reserve available energy contracts from the contract marketplace.
+---
+
+The **Marketplace** is the primary view in the Energy Contracts Dashboard. It lists all available energy contracts and gives you tools to filter, sort, and act on them.
+
+Each contract card displays the following fields:
+
+| Field | Description |
+|---|---|
+| `energy_type` | The energy source (e.g., Solar, Wind, Nuclear) |
+| `quantity_mwh` | Total energy quantity in megawatt-hours |
+| `price_per_mwh` | Price per MWh in USD |
+| `delivery_start` | Contract delivery start date |
+| `delivery_end` | Contract delivery end date |
+| `location` | Delivery location |
+| `status` | Current contract status (`Available`, `Sold`, etc.) |
+| `provider` | Energy provider name |
+| `description` | Contract description |
+| `carbon_intensity` | Carbon footprint in kg CO₂/MWh |
+
+## Filtering contracts
+
+The **Filters** panel is on the left side of the marketplace. All filters are sent as query parameters to `GET /api/contracts` and update the contract list in real time.
+
+### Available filter parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `energy_types` | string\[] | One or more energy types to include |
+| `min_price` | number | Minimum `price_per_mwh` |
+| `max_price` | number | Maximum `price_per_mwh` |
+| `min_quantity` | number | Minimum `quantity_mwh` |
+| `max_quantity` | number | Maximum `quantity_mwh` |
+| `location` | string | Partial text match against the `location` field |
+| `start_date` | date | Include only contracts with `delivery_start` on or after this date |
+| `end_date` | date | Include only contracts with `delivery_end` on or before this date |
+| `sort_by` | string | Field to sort by: `delivery_start`, `price_per_mwh`, or `quantity_mwh` |
+| `sort_order` | string | `asc` or `desc` (default: `asc`) |
+
+<Tip>
+  Select multiple energy type checkboxes at once to compare contracts across different sources side by side. For example, selecting **Solar** and **Wind** together shows you all renewable contracts in a single list.
+</Tip>
+
+### How to filter by energy type
+
+<Steps>
+  <Step title="Open the Filters panel">
+    The filter panel is visible on the left column of the **Marketplace** view.
+  </Step>
+  <Step title="Select energy types">
+    Click one or more energy type buttons — **Solar**, **Wind**, **Nuclear**, **Hydro**, **Geothermal**, **Natural Gas**, **Coal**, or **Oil**. Selected types are highlighted in blue. The contract list updates automatically.
+  </Step>
+  <Step title="Refine with price and quantity ranges">
+    Enter values in the **Min Price** and **Max Price** fields to filter by `price_per_mwh`. Use **Min Quantity** and **Max Quantity** to filter by `quantity_mwh`.
+  </Step>
+  <Step title="Search by location">
+    Type a location name (e.g., `Texas`) in the **Location** field. The filter uses a partial match, so partial names work.
+  </Step>
+  <Step title="Set a delivery date range">
+    Use the **Start Date** and **End Date** pickers to restrict results to contracts within a specific delivery window.
+  </Step>
+</Steps>
+
+## Sorting contracts
+
+Use the sort control in the top-right area of the marketplace header to change the ordering of results.
+
+- **Sort field** — choose from **Date** (`delivery_start`), **Price** (`price_per_mwh`), or **Quantity** (`quantity_mwh`). Default is `delivery_start`.
+- **Sort direction** — click the **ASC** / **DESC** toggle button to flip the order. Default is ascending (`asc`).
+
+## Resetting filters
+
+Click the **Reset** link at the top of the **Filters** panel to restore all filters to their defaults:
+
+- No energy types selected
+- Price range: `0`–`100`
+- Location: empty
+- Sort: `delivery_start` ascending
+
+## Adding a contract to your portfolio
+
+<Steps>
+  <Step title="Find a contract">
+    Browse or filter the contract list until you find a contract you want to reserve.
+  </Step>
+  <Step title="Click Add">
+    Click the **Add** button on the contract card. The button label changes to **Added** once the contract is in your portfolio. Only contracts with `status` of `Available` can be added.
+  </Step>
+</Steps>
+
+Adding a contract calls `POST /api/portfolio/{contract_id}` in the background and refreshes your portfolio metrics.
+
+## Viewing contract details
+
+<Steps>
+  <Step title="Click Details">
+    Click the **Details** button on any contract card to open the contract detail modal.
+  </Step>
+  <Step title="Review contract information">
+    The modal shows all contract fields including `provider`, `carbon_intensity`, `description`, and the full delivery period.
+  </Step>
+  <Step title="Reserve from the modal">
+    Click **Reserve Contract Now** at the bottom of the modal to add it to your portfolio directly. The button is disabled if the contract is already in your portfolio or is not `Available`.
+  </Step>
+</Steps>
+
+## Selecting contracts for comparison
+
+Each contract card has a compare button (scale icon) in the top-right corner.
+
+<Steps>
+  <Step title="Toggle comparison on a contract">
+    Click the scale icon on up to 3 contract cards. Selected cards show a blue checkmark icon.
+  </Step>
+  <Step title="Open the comparison view">
+    A floating bar appears at the bottom of the screen once you have at least one contract selected. Click **Compare N Selected** (enabled when 2 or more are selected) to open the **Comparison** modal.
+  </Step>
+</Steps>
+
+See [Contract comparison](/features/contract-comparison) for details on the comparison view.

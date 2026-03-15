@@ -1,80 +1,158 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get the Energy Contracts Dashboard running on your local machine in minutes.
 ---
 
-## Get started in three steps
+This guide takes you from a fresh clone to a fully running local app. You'll need a [Supabase](https://supabase.com) account before you start.
 
-Get your documentation site running locally and make your first customization.
+**Prerequisites:**
+- Node.js v18 or later
+- Python 3.11 or later
+- A Supabase account
 
-### Step 1: Set up your local environment
+<Steps>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Step title="Clone the repository">
 
-### Step 2: Deploy your changes
+```bash
+git clone https://github.com/your-org/energy-contracts-dashboard.git
+cd energy-contracts-dashboard
+```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+</Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+<Step title="Set up Supabase">
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+1. Go to [supabase.com](https://supabase.com) and create a new project.
+2. Once the project is ready, navigate to **Project Settings → API**.
+3. Copy your **Project URL** and **anon/public** key — you'll need both in the next steps.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  The anon key is safe to use on the server for authenticated requests. Keep your **service_role** key secret and never expose it.
 </Note>
+
+</Step>
+
+<Step title="Create the database tables">
+
+In your Supabase dashboard, open the **SQL Editor** and run the following SQL to create the required tables:
+
+```sql
+-- Create Contracts Table
+CREATE TABLE IF NOT EXISTS contracts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    energy_type TEXT NOT NULL,
+    quantity_mwh NUMERIC NOT NULL,
+    price_per_mwh NUMERIC NOT NULL,
+    delivery_start DATE NOT NULL,
+    delivery_end DATE NOT NULL,
+    location TEXT NOT NULL,
+    status TEXT DEFAULT 'Available',
+    provider TEXT,
+    description TEXT,
+    carbon_intensity NUMERIC,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Create Portfolio Table
+CREATE TABLE IF NOT EXISTS portfolio (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL,
+    contract_id UUID NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(user_id, contract_id)
+);
+```
+
+Click **Run** to execute. Both tables will appear under **Table Editor** when complete.
+
+</Step>
+
+<Step title="Configure the server environment">
+
+Inside the `server/` directory, copy the example environment file:
+
+```bash
+cp server/.env.example server/.env
+```
+
+Open `server/.env` and fill in your Supabase credentials:
+
+```env
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_KEY=your_supabase_anon_key
+```
+
+Replace the placeholder values with the **Project URL** and **anon/public** key you copied in step 2.
+
+</Step>
+
+<Step title="Install server dependencies and start the server">
+
+<CodeGroup>
+
+```bash pip3
+cd server
+pip3 install -r requirements.txt
+python3 main.py
+```
+
+```bash pip
+cd server
+pip install -r requirements.txt
+python main.py
+```
+
+</CodeGroup>
+
+The server starts on `http://localhost:8000`. Visit `http://localhost:8000/docs` to confirm it's running — you'll see the interactive Swagger UI for the Energy Contract Marketplace API.
+
+</Step>
+
+<Step title="Install client dependencies and start the frontend">
+
+Open a second terminal and run:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Vite starts the dev server at `http://localhost:5173` by default. Open that URL in your browser.
+
+</Step>
+
+<Step title="Log in and seed sample data">
+
+Before you can log in, create a user in your Supabase dashboard under **Authentication → Users → Add user**.
+
+Then, with the server still running, populate the database with 17 sample energy contracts spanning Solar, Wind, Nuclear, Hydro, Geothermal, Natural Gas, Coal, and Oil:
+
+```bash
+cd server
+python3 seed.py
+```
+
+<Note>
+  The seed script checks whether the `contracts` table already has records and skips the insert if it does — so it's safe to run more than once. If the tables don't exist yet, it prints the required SQL and exits without making any changes.
+</Note>
+
+A successful run looks like this:
+
+```
+--- Energy Marketplace Seeding Utility ---
+[INFO] Table 'contracts' is empty. Beginning seed...
+[SUCCESS] Successfully seeded 17 contracts.
+[OK] Table 'portfolio' exists.
+```
+
+Now log in at `http://localhost:5173` with the email and password you created in Supabase.
+
+</Step>
+
+</Steps>
+
+<Check>
+  Your Energy Contracts Dashboard is up and running. The marketplace is populated with sample contracts and you're authenticated — start exploring.
+</Check>

@@ -1,0 +1,197 @@
+---
+title: Backend architecture
+description: How the FastAPI server is structured, how authentication is enforced via a dependency, and what endpoints each router exposes.
+---
+
+The backend is a **FastAPI 0.135** application run with **uvicorn 0.41**. A single Python process handles authentication, the REST API, and static file serving for the React SPA.
+
+## File structure
+
+```
+server/
+├── main.py            # App factory, CORS, /api/login, SPA catch-all
+├── auth.py            # get_current_user dependency
+├── database.py        # get_supabase() factory
+├── models.py          # Pydantic v2 request/response models
+├── requirements.txt
+└── routers/
+    ├── contracts.py   # /api/contracts — prefix + tags=["contracts"]
+    └── portfolio.py   # /api/portfolio — prefix + tags=["portfolio"]
+```
+
+## Application setup
+
+`main.py` creates the FastAPI app, attaches middleware, registers routers, and adds the SPA catch-all:
+
+```python
+app = FastAPI(title="Energy Contract Marketplace API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(contracts.router, prefix="/api")
+app.include_router(portfolio.router, prefix="/api")
+
+@app.get("/{path:path}")
+async def serve_spa(path: str):
+    file_path = os.path.join(client_dist_path, path)
+    if path != "" and os.path.isfile(file_path):
+        return FileResponse(file_path)
+    index_path = os.path.join(client_dist_path, "index.html")
+    if os.path.isfile(index_path):
+        return FileResponse(index_path)
+    return {"error": "Frontend build not found. Run 'npm run build' in the client directory."}
+```
+
+<Warning>
+  CORS is currently configured with `allow_origins=["*"]`, which allows any origin. This is suitable for development but should be tightened to your production domain before deploying publicly.
+</Warning>
+
+## Authentication dependency
+
+Every protected route declares `user: any = Depends(get_current_user)`. FastAPI calls `get_current_user` before the route handler runs.
+
+```python
+# auth.py
+from fastapi import HTTPException, Header, Depends
+from typing import Optional
+from database import get_supabase
+
+def get_current_user(authorization: Optional[str] = Header(None)):
+    supabase = get_supabase()
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid or missing authorization header")
+
+    token = authorization.split(" ")[1]
+    try:
+        user = supabase.auth.get_user(token)
+        if not user or not user.user:
+            raise HTTPException(status_code=401, detail="Invalid session")
+        return user.user
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
+```
+
+The dependency:
+1. Reads the `Authorization` header.
+2. Strips the `Bearer ` prefix to extract the raw JWT.
+3. Calls `supabase.auth.get_user(token)` — Supabase validates the token's signature and expiry.
+4. Returns the Supabase user object, which downstream handlers can use to scope queries to the authenticated user (e.g., `user.id` in `portfolio.py`).
+5. Raises `HTTP 401` if the header is absent, malformed, or the token is invalid.
+
+## Pydantic models
+
+All request bodies and response shapes are defined in `models.py` using **Pydantic v2**:
+
+```python
+from pydantic import BaseModel
+from typing import List, Optional, Dict
+from datetime import date
+
+class ContractBase(BaseModel):
+    energy_type: str
+    quantity_mwh: float
+    price_per_mwh: float
+    delivery_start: date
+    delivery_end: date
+    location: str
+    status: str
+    provider: Optional[str] = None
+    description: Optional[str] = None
+    carbon_intensity: Optional[float] = None
+
+class EnergyContract(ContractBase):
+    id: str
+
+class PortfolioItem(BaseModel):
+    id: str
+    user_id: str
+    contract_id: str
+    contract: Optional[EnergyContract] = None
+
+class PortfolioMetrics(BaseModel):
+    total_contracts: int
+    total_capacity_mwh: float
+    total_cost: float
+    avg_price_per_mwh: float
+    breakdown: dict
+
+class ContractCreate(ContractBase):
+    status: str = "Available"
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+```
+
+`ContractCreate` inherits from `ContractBase` and overrides `status` with a default of `"Available"`, so callers do not need to supply it when creating a new contract. `EnergyContract` extends `ContractBase` with an `id` field for responses that include the database-generated UUID.
+
+## Routers
+
+<Tabs>
+  <Tab title="/api/contracts">
+    Defined in `routers/contracts.py` with `prefix="/contracts"` and `tags=["contracts"]`. Mounted at `/api` in `main.py`, so all paths resolve to `/api/contracts/...`.
+
+    | Method | Path | Description |
+    |---|---|---|
+    | `GET` | `/api/contracts` | List contracts with optional filters and sorting. |
+    | `GET` | `/api/contracts/trends` | Aggregated average price per energy type per month. |
+    | `GET` | `/api/contracts/{id}` | Fetch a single contract by UUID. |
+    | `POST` | `/api/contracts` | Create a new contract. |
+    | `PUT` | `/api/contracts/{id}` | Replace a contract's fields. |
+    | `DELETE` | `/api/contracts/{id}` | Delete a contract. |
+    | `POST` | `/api/contracts/{id}/sell` | Set a contract's `status` to `"Sold"`. |
+
+    The `GET /api/contracts` endpoint accepts the following query parameters:
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `energy_types` | `string[]` | Filter to one or more energy types (repeatable). |
+    | `min_price` | `float` | Minimum `price_per_mwh`. |
+    | `max_price` | `float` | Maximum `price_per_mwh`. |
+    | `min_quantity` | `float` | Minimum `quantity_mwh`. |
+    | `max_quantity` | `float` | Maximum `quantity_mwh`. |
+    | `location` | `string` | Case-insensitive substring match on `location`. |
+    | `start_date` | `date` | Filter by `delivery_start >=`. |
+    | `end_date` | `date` | Filter by `delivery_end <=`. |
+    | `sort_by` | `string` | Column to sort by (default `delivery_start`). |
+    | `sort_order` | `string` | `"asc"` or `"desc"` (default `"asc"`). |
+  </Tab>
+  <Tab title="/api/portfolio">
+    Defined in `routers/portfolio.py` with `prefix="/portfolio"` and `tags=["portfolio"]`. All routes are scoped to the authenticated user via `user.id`.
+
+    | Method | Path | Description |
+    |---|---|---|
+    | `GET` | `/api/portfolio` | Fetch all portfolio items for the current user, with joined contract data and computed metrics. |
+    | `POST` | `/api/portfolio/{contract_id}` | Add a contract to the current user's portfolio. Returns a message if the contract is already present. |
+    | `DELETE` | `/api/portfolio/{contract_id}` | Remove a contract from the current user's portfolio. |
+
+    `GET /api/portfolio` computes and returns metrics inline:
+
+    ```json
+    {
+      "contracts": [...],
+      "metrics": {
+        "total_contracts": 4,
+        "total_capacity_mwh": 1200.0,
+        "total_cost": 84000.0,
+        "average_price_per_mwh": 70.0,
+        "breakdown_by_type": { "Solar": 600.0, "Wind": 600.0 }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Swagger UI
+
+FastAPI generates interactive API documentation automatically. With the server running, open `http://localhost:8000/docs` in your browser to explore all endpoints, inspect request/response schemas, and send test requests.
+
+<Note>
+  You must supply a valid Bearer token in the Swagger UI's **Authorize** dialog to call any protected endpoint interactively.
+</Note>

@@ -1,0 +1,70 @@
+---
+title: Server setup
+description: Install and run the FastAPI backend for the Energy Contracts Dashboard.
+---
+
+The backend is a FastAPI application that connects to Supabase for data storage and authentication. Follow these steps to get it running locally.
+
+<Steps>
+  <Step title="Navigate to the server directory">
+    From the repository root, move into the `server/` directory:
+
+    ```bash
+    cd server
+    ```
+  </Step>
+
+  <Step title="Create your .env file">
+    Copy the provided example file to create your local environment configuration:
+
+    ```bash
+    cp .env.example .env
+    ```
+
+    Open `.env` and replace the placeholder values with your Supabase project credentials (see [Database setup](/setup/database) for where to find them).
+
+    The `.env.example` file contains:
+
+    ```env
+    # Copy this file to .env and fill in your values
+    SUPABASE_URL=your_supabase_url_here
+    SUPABASE_KEY=your_supabase_anon_key_here
+    ```
+  </Step>
+
+  <Step title="Install Python dependencies">
+    Install all required packages using pip:
+
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+    The following packages will be installed:
+
+    | Package | Version | Purpose |
+    |---|---|---|
+    | `fastapi` | 0.135.1 | Web framework for building the API |
+    | `uvicorn` | 0.41.0 | ASGI server that runs FastAPI |
+    | `supabase` | 2.28.0 | Python client for Supabase |
+    | `pydantic` | 2.12.5 | Data validation and serialization |
+    | `python-dotenv` | 1.2.2 | Loads environment variables from `.env` |
+  </Step>
+
+  <Step title="Run the server">
+    Start the FastAPI server:
+
+    ```bash
+    python3 main.py
+    ```
+
+    The server will start on `http://localhost:8000`.
+  </Step>
+
+  <Step title="Verify the server is running">
+    Open your browser and navigate to `http://localhost:8000/docs`.
+
+    <Note>
+      FastAPI automatically generates a Swagger UI at `/docs`. You can use it to browse all available API endpoints and send test requests directly from the browser — no additional client needed.
+    </Note>
+  </Step>
+</Steps>

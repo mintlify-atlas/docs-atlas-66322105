@@ -1,0 +1,64 @@
+---
+title: Client setup
+description: Install and run the React + Vite frontend for the Energy Contracts Dashboard.
+---
+
+The frontend is a React 19 application built with Vite. It communicates with the FastAPI backend through a development proxy, so you don't need to configure CORS or API base URLs during local development.
+
+<Steps>
+  <Step title="Navigate to the client directory">
+    From the repository root, move into the `client/` directory:
+
+    ```bash
+    cd client
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all npm packages:
+
+    ```bash
+    npm install
+    ```
+  </Step>
+
+  <Step title="Start the development server">
+    Run the Vite dev server:
+
+    ```bash
+    npm run dev
+    ```
+
+    Vite proxies all requests to `/api` through to `http://localhost:8000`, so make sure the [FastAPI server](/setup/server) is already running before you start using the dashboard.
+  </Step>
+
+  <Step title="Open the dashboard">
+    Navigate to `http://localhost:5173` in your browser. You should see the Energy Contracts Dashboard login screen.
+  </Step>
+</Steps>
+
+## Key dependencies
+
+The following packages make up the core of the frontend:
+
+| Package | Version | Purpose |
+|---|---|---|
+| `react` | ^19.2.0 | UI component library |
+| `recharts` | ^3.8.0 | Interactive charts for price trends and portfolio breakdowns |
+| `zustand` | ^5.0.11 | Lightweight global state management |
+| `tailwindcss` | ^4.2.1 | Utility-first CSS framework for styling |
+| `lucide-react` | ^0.577.0 | Icon library used throughout the UI |
+
+## Development proxy
+
+The Vite config at `client/vite.config.js` includes a server proxy rule that forwards any request starting with `/api` to the FastAPI backend at `http://localhost:8000`:
+
+```js
+server: {
+  proxy: {
+    "/api": "http://localhost:8000",
+  },
+},
+```
+
+This means you can call `/api/contracts` from the frontend code in development and Vite will route it to `http://localhost:8000/api/contracts` automatically — no environment variables or CORS configuration required.
